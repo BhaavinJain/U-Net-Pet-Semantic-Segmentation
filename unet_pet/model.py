@@ -1,7 +1,5 @@
 import torch
 import torch.nn as nn
-from torchinfo import summary
-
 class DoubleConv(nn.Module):
     def __init__(self, in_ch, out_ch):
         super().__init__()
@@ -30,15 +28,18 @@ class Down(nn.Module):
             return self.block(x)
 
 class Up(nn.Module):
-    def __init__(self, in_ch, out_ch):
+    def __init__(self, in_ch, out_ch, use_skip = True):
         super().__init__()
+        self.use_skip = use_skip
         self.up = nn.ConvTranspose2d(in_ch, in_ch//2, kernel_size=2, stride=2)
-        self.conv = DoubleConv(in_ch, out_ch)                   # in_ch//2 + in_ch//2 = in_ch (one from upsampled, one from skip connection)
+        conv_in = in_ch if use_skip else in_ch // 2             # in_ch//2 + in_ch//2 = in_ch (one from upsampled, one from skip connection)
+        self.conv = DoubleConv(conv_in, out_ch)                   
 
     def forward(self, x, skip):
-        x = self.up(x)                   
-        x = torch.cat([skip, x], dim=1)   
-        return self.conv(x)               
+        x = self.up(x)
+        if self.use_skip:                                        # concat only when skips are on
+            x = torch.cat([skip, x], dim=1)
+        return self.conv(x)              
 
 class OutConv(nn.Module):
     def __init__(self, in_ch, n_classes):
@@ -49,7 +50,7 @@ class OutConv(nn.Module):
         return self.conv(x)
 
 class UNet(nn.Module):
-    def __init__(self, in_ch = 3, n_classes = 3):
+    def __init__(self, in_ch = 3, n_classes = 3, use_skip = True):
         super().__init__()
         self.inc = DoubleConv(in_ch, 64)
 
@@ -58,10 +59,10 @@ class UNet(nn.Module):
         self.down3 = Down(256,512)
         self.down4 = Down(512,1024)
 
-        self.up1 = Up(1024,512)
-        self.up2 = Up(512,256)
-        self.up3 = Up(256,128)
-        self.up4 = Up(128,64)
+        self.up1 = Up(1024,512, use_skip=use_skip)
+        self.up2 = Up(512,256, use_skip=use_skip)
+        self.up3 = Up(256,128, use_skip=use_skip)
+        self.up4 = Up(128,64, use_skip=use_skip)
 
         self.outc = OutConv(64, n_classes)
 
@@ -81,5 +82,6 @@ class UNet(nn.Module):
         return self.outc(d1)
 
 if __name__ == "__main__":
+    from torchinfo import summary
     model = UNet()
     summary(model, input_size=(1, 3, 256, 256))

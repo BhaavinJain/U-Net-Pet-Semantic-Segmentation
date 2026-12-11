@@ -15,6 +15,11 @@ LR = 1e-3
 NUM_CLASSES = 3
 CLASS_NAMES = ["pet", "bg", "border"]
 
+USE_SKIPS = False
+TAG = "" if USE_SKIPS else "noskip_"
+CKPT_PATH = f"checkpoints/{TAG}best.pt"
+HIST_PATH = f"checkpoints/{TAG}history.pt"
+
 ce = nn.CrossEntropyLoss()
 
 def dice_loss(logits, targets, num_classes=NUM_CLASSES, eps=1.0):               
@@ -81,7 +86,8 @@ def main():
     train_loader = DataLoader(train_set, batch_size=BATCH_SIZE, shuffle=True, num_workers=4, pin_memory=True, persistent_workers=True)
     val_loader = DataLoader(val_set, batch_size=BATCH_SIZE, shuffle=False, num_workers=4, pin_memory=True, persistent_workers=True)
 
-    model = UNet(in_ch=3, n_classes=NUM_CLASSES).to(device)
+    model = UNet(in_ch=3, n_classes=NUM_CLASSES, use_skip=USE_SKIPS).to(device)
+    print(f"use_skips={USE_SKIPS} | saving to {CKPT_PATH}")
     optimizer = torch.optim.AdamW(model.parameters(), lr=LR)
     scaler = torch.amp.GradScaler("cuda")
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
@@ -98,7 +104,7 @@ def main():
         history["train_loss"].append(train_loss)
         history["val_loss"].append(val_loss)
         history["val_miou"].append(miou)
-        torch.save(history, "checkpoints/history.pt")
+        torch.save(history, HIST_PATH)
 
 
         per_class = " ".join(f"{n} {v:.3f}" for n, v in zip(CLASS_NAMES, iou.tolist()))
@@ -108,7 +114,7 @@ def main():
 
         if miou > best_miou:
             best_miou = miou
-            torch.save(model.state_dict(), "checkpoints/best.pt")
+            torch.save(model.state_dict(), CKPT_PATH)
             print(f"  saved new best (mIoU {miou:.4f})")
 
         scheduler.step()
