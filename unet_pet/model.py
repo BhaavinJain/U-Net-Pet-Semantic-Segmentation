@@ -1,5 +1,7 @@
 import torch
 import torch.nn as nn
+
+USE_SKIPS = False
 class DoubleConv(nn.Module):
     def __init__(self, in_ch, out_ch):
         super().__init__()
@@ -83,5 +85,5 @@ class UNet(nn.Module):
 
 if __name__ == "__main__":
     from torchinfo import summary
-    model = UNet()
+    model = UNet(use_skip=USE_SKIPS)
     summary(model, input_size=(1, 3, 256, 256))
