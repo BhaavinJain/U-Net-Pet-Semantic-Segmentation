@@ -7,3 +7,4 @@ checkpoints/
 *.pth
 runs/
 .ipynb_checkpoints/
+videos/
