@@ -77,7 +77,7 @@ Train and validation loss fall together until about epoch 17, after which the ga
 | Split | 3,312 train / 368 val (10% of trainval, fixed seed) / 3,669 test |
 | Input size | 256 × 256 |
 | Batch size | 8 |
-| Optimiser | AdamW, lr 1e-3, weight decay [VALUE] |
+| Optimiser | AdamW, lr 1e-3, weight decay 0.01 (PyTorch default)] |
 | Schedule | Cosine annealing over 30 epochs |
 | Loss | Cross-entropy + soft Dice |
 | Precision | Mixed (fp16 autocast + GradScaler) |
