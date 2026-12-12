@@ -7,7 +7,8 @@ from dataset import PetSegDataset
 from metrics import confusion_matrix, iou_from_cm
 
 CLASS_NAMES = ["pet", "bg", "border"]
-
+USE_SKIPS = False
+CKPT = "checkpoints/best.pt" if USE_SKIPS else "checkpoints/noskip_best.pt"
 
 @torch.no_grad()
 def main():
@@ -15,8 +16,8 @@ def main():
     test_set = PetSegDataset(root="dataset", split="test", train=False)
     loader = DataLoader(test_set, batch_size=8, num_workers=4)
 
-    model = UNet().to(device)
-    model.load_state_dict(torch.load("checkpoints/best.pt"))
+    model = UNet(use_skip = USE_SKIPS).to(device)
+    model.load_state_dict(torch.load(CKPT))
     model.eval()
 
     cm = torch.zeros(3, 3, dtype=torch.long, device=device)
